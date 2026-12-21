@@ -68,4 +68,3 @@ The repository should include `app.py`, `requirements.txt`, `templates/`, and `s
 - Shine-Dalgarno candidates use an approximate `AGGAGG` motif followed by `ATG` at the configured search distance.
 - Terminator detection is a simplified hairpin/poly-T heuristic and does not calculate RNA secondary-structure energy.
 
-These methods do not account for all biological context and may return false positives or miss real features.
