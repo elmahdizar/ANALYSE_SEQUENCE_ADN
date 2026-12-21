@@ -1,7 +1,23 @@
-# BIAM — Analyse ADN
+BIAM is an educational web application for exploring DNA sequences. It combines a Python Flask backend with a responsive HTML/CSS interface and reports candidate genetic features on both DNA strands.
 
-## Installation et lancement (Windows)
-Ouvrez PowerShell dans ce dossier, puis lancez :
+## Features
+
+- Cleans input to retain the DNA bases A, T, C, and G, and reports sequence length, GC content, and ignored characters.
+- Detects open reading frames (ORFs) across six reading frames, with a configurable minimum amino-acid length.
+- Searches for bacterial promoter -35/-10 box pairs with configurable mismatch tolerance and spacing.
+- Predicts rho-independent terminators using a simplified inverted-repeat and poly-T heuristic.
+- Searches for Shine-Dalgarno motifs followed by an ATG start codon.
+- Exports result tables as CSV and the cleaned sequence as FASTA.
+- Provides a responsive interface for desktop and mobile screens.
+
+## Requirements
+
+- Python 3.10 or later
+- pip
+
+## Run locally
+
+Open a terminal in the project directory and run:
 
 ```powershell
 py -m venv .venv
@@ -10,6 +26,46 @@ py -m pip install -r requirements.txt
 py app.py
 ```
 
-Ouvrez ensuite http://127.0.0.1:5000 dans votre navigateur. Pour arrêter le serveur, faites Ctrl+C dans PowerShell.
+Open <http://127.0.0.1:5000> in a browser. Keep the terminal open while using the application. Press `Ctrl+C` in the terminal to stop the local server.
 
-Cette version utilise Flask pour le backend et HTML/CSS pour l'interface. Elle propose les statistiques de séquence, ORF sur six cadres, promoteurs, terminateurs heuristiques, sites Shine-Dalgarno et exports CSV/FASTA. Les prédictions sont pédagogiques et doivent être confirmées biologiquement.
+### macOS or Linux
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python app.py
+```
+
+## Deploy with GitHub and Render
+
+GitHub stores and versions the source code. To publish the Flask application as a live website, connect the GitHub repository to a Python web host such as Render.
+
+1. Push this project to a GitHub repository.
+2. In Render, create a **Web Service** and connect the repository.
+3. Set the build command to `pip install -r requirements.txt`.
+4. Set the start command to `gunicorn app:app`.
+5. Deploy and open the public URL provided by Render.
+
+The repository should include `app.py`, `requirements.txt`, `templates/`, and `static/`. Do not commit passwords, API keys, or other secrets.
+
+## Project structure
+
+```text
+.
+├── app.py                  # Flask routes and DNA analysis
+├── requirements.txt        # Python dependencies
+├── templates/
+│   └── index.html          # Web interface
+└── static/
+    └── style.css           # Interface styling
+```
+
+## Analysis notes
+
+- ORFs start with `ATG` and end with `TAA`, `TAG`, or `TGA` in the same frame.
+- Promoter candidates use approximate `TTGACA` and `TATAAT` motifs.
+- Shine-Dalgarno candidates use an approximate `AGGAGG` motif followed by `ATG` at the configured search distance.
+- Terminator detection is a simplified hairpin/poly-T heuristic and does not calculate RNA secondary-structure energy.
+
+These methods do not account for all biological context and may return false positives or miss real features.
