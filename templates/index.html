@@ -1,380 +1,92 @@
-
 <!doctype html>
 <html lang="fr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>BIAM · Analyse de séquence ADN</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-
 <body>
-
-<header class="topbar">
-  <div class="topbar-inner">
-    <div class="brand">
-      <span class="brand-mark">🧬</span>
-      <div>
-        <strong>BIAM</strong>
-        <small>Laboratoire d'analyse moléculaire</small>
-      </div>
-    </div>
-
-    <button id="themeToggle" class="icon-btn" aria-label="Basculer le thème">
-      <span class="theme-icon">🌙</span>
-    </button>
-  </div>
+<header>
+  <div class="brand"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true" fill="none" stroke-width="3" stroke-linecap="round"><g stroke="#8c90ff" stroke-width="2"><line x1="10" x2="10" y1="34.1" y2="9.9"/><line x1="16" x2="16" y1="34.1" y2="9.9"/><line x1="28" x2="28" y1="9.9" y2="34.1"/><line x1="34" x2="34" y1="9.9" y2="34.1"/></g><polyline stroke="#fff" points="4,22.0 7,29.0 10,34.1 13,36.0 16,34.1 19,29.0 22,22.0 25,15.0 28,9.9 31,8.0 34,9.9 37,15.0 40,22.0"/><polyline stroke="#3cc7b7" points="4,22.0 7,15.0 10,9.9 13,8.0 16,9.9 19,15.0 22,22.0 25,29.0 28,34.1 31,36.0 34,34.1 37,29.0 40,22.0"/></svg><div><strong>BIAM</strong><span>Laboratoire d’analyse moléculaire</span></div></div>
+  <h1>Explorez votre séquence ADN</h1>
+  <button type="button" id="themeToggle">Thème sombre</button>
 </header>
-
-<main class="container">
-
-  <section class="hero">
-    <div class="hero-text">
-      <span class="eyebrow">OUTIL BIOINFORMATIQUE</span>
-      <h1>Explorez votre séquence ADN.</h1>
-      <p>
-        Détectez les régions candidates et visualisez les signaux
-        biologiques sur une carte génomique interactive.
-      </p>
+<div class="layout">
+  <form method="post" id="analysisForm" class="card side">
+    <h2>Votre séquence</h2>
+    <div class="row">
+      <button type="button" id="loadExample">Exemple</button>
+      <button type="button" id="clearSeq">Effacer</button>
+      <button type="button" id="copySeq">Copier</button>
     </div>
-
-    <div class="hero-3d" id="dna3d"
-         aria-label="Hélice ADN 3D interactive"></div>
-  </section>
-
-  <div class="workspace">
-
-    <!-- FORMULAIRE D'ANALYSE -->
-    <form method="post" id="analysisForm"
-          class="card panel side-panel">
-
-      <div class="panel-head">
-        <h2>1. Séquence à analyser</h2>
-
-        <div class="panel-actions">
-          <button type="button" class="ghost small"
-                  id="loadExample">Exemple</button>
-          <button type="button" class="ghost small"
-                  id="clearSeq">Effacer</button>
-        </div>
-      </div>
-
-      <div class="dropzone" id="dropzone">
-        <input type="file" id="fileInput"
-               accept=".fasta,.fa,.fna,.txt" hidden>
-
-        <div class="dropzone-inner">
-          <span class="drop-icon">⬆️</span>
-
-          <p>
-            <strong>Déposez un fichier FASTA / TXT</strong>
-            ici ou
-            <button type="button" class="link" id="browseBtn"
-                    onclick="document.getElementById('fileInput').click()">
-              parcourez vos fichiers
-            </button>
-          </p>
-
-          <small>Formats acceptés : .fasta, .fa, .fna, .txt</small>
-        </div>
-      </div>
-
-      <label for="sequence" class="field-label">
-        Ou collez votre séquence (A, T, C, G)
-      </label>
-
-      <textarea id="sequence" name="sequence"
-                placeholder="Ex : ATGGCCTAA..."
-                required>{{ request.form.get('sequence','') }}</textarea>
-
-      <div class="seq-meta">
-        <span id="seqLength">0 nt</span>
-        <span id="seqName" class="muted"></span>
-        <button type="button" class="ghost small"
-                id="copySeq">Copier</button>
-      </div>
-
-      <!-- PARAMETRES D'ANALYSE -->
-      <h2 class="mt">2. Paramètres d'analyse</h2>
-
-      <div class="controls">
-
-        <label>
-          ORF minimum (aa)
-          <input type="number" name="min_aa"
-                 min="1" value="{{ params.get('min_aa', 30) }}">
-        </label>
-
-        <label>
-          Différences -35/-10
-          <input type="number" name="mismatch"
-                 min="0" max="2"
-                 value="{{ params.get('mismatch', 1) }}">
-        </label>
-
-        <label>
-          Espace -35/-10 min (nt)
-          <input type="number" name="prom_min"
-                 min="0" value="{{ params.get('prom_min', 15) }}">
-        </label>
-
-        <label>
-          Espace -35/-10 max (nt)
-          <input type="number" name="prom_max"
-                 min="0" value="{{ params.get('prom_max', 19) }}">
-        </label>
-
-        <label>
-          Espace SD-start min (nt)
-          <input type="number" name="sd_min"
-                 min="0" value="{{ params.get('sd_min', 7) }}">
-        </label>
-
-        <label>
-          Espace SD-start max (nt)
-          <input type="number" name="sd_max"
-                 min="0" value="{{ params.get('sd_max', 9) }}">
-        </label>
-
-        <label>
-          GTG/TTG (1 = oui, 0 = non)
-          <input type="number" name="alt_starts"
-                 min="0" max="1"
-                 value="{{ params.get('alt_starts', 1) }}">
-        </label>
-
-      </div>
-
-      <!-- RAPPEL DES CONSENSUS -->
-      <div class="parameter-info">
-        <strong>Motifs biologiques recherchés</strong>
-        <p>Box -35 : <code>TTGACA</code></p>
-        <p>Box -10 : <code>TATAAT</code></p>
-        <p>Shine-Dalgarno : <code>AGGAGG</code></p>
-        <p>Terminateur : tige-boucle suivie de poly-T</p>
-      </div>
-
-      <button class="primary" id="submitBtn" type="submit">
-        <span class="btn-label">Analyser la séquence</span>
-        <span class="btn-arrow">→</span>
-      </button>
-
-    </form>
-
-    <!-- COLONNE DES RESULTATS -->
-    <div class="main-column">
-
-      {% if data %}
-
-        {% if data.error %}
-
-          <section class="card results">
-            <h2>Erreur d'analyse</h2>
-            <p class="notice">{{ data.error }}</p>
-          </section>
-
-        {% else %}
-
-          <!-- STATISTIQUES -->
-          <section class="stats">
-
-            <article>
-              <small>LONGUEUR</small>
-              <strong>{{ data.sequence|length }}</strong>
-              <span>nucléotides</span>
-            </article>
-
-            <article>
-              <small>GC</small>
-              <strong>{{ data.gc }}%</strong>
-              <span>contenu GC</span>
-            </article>
-
-            {% for key, label in [
-              ('orfs','ORF'),
-              ('promoters','PROMOTEURS'),
-              ('terminators','TERMINATEURS'),
-              ('sd','SITES SD')
-            ] %}
-
-              <article>
-                <small>{{ label }}</small>
-                <strong>{{ data[key]|length }}</strong>
-                <span>candidats</span>
-              </article>
-
-            {% endfor %}
-
-          </section>
-
-          <!-- CARTE GENOMIQUE -->
-          <section class="card results">
-
-            <div class="panel-head">
-              <h2>Carte génomique</h2>
-
-              <div class="legend">
-                <span><i class="dot orf"></i>ORF</span>
-                <span><i class="dot promoter"></i>Promoteur</span>
-                <span><i class="dot terminator"></i>Terminateur</span>
-                <span><i class="dot sd"></i>Site SD</span>
-              </div>
-            </div>
-
-            <div id="genomeMap"
-                 class="genome-map"
-                 data-results='{{ {
-                   "orfs": data.orfs,
-                   "promoters": data.promoters,
-                   "terminators": data.terminators,
-                   "sd": data.sd
-                 } | tojson }}'>
-            </div>
-
-            <div class="seq-viewer" id="seqViewer"></div>
-
-          </section>
-
-          <!-- RESULTATS DETAILLES -->
-          <section class="card results">
-
-            <h2>Résultats détaillés</h2>
-
-            {% for key, title in [
-              ('orfs','Cadres ouverts de lecture'),
-              ('promoters','Promoteurs bactériens'),
-              ('terminators','Terminateurs rho-indépendants'),
-              ('sd','Sites Shine-Dalgarno')
-            ] %}
-
-              <details open>
-
-                <summary>
-                  {{ title }}
-                  <span>{{ data[key]|length }} trouvés</span>
-                </summary>
-
-                {% if data[key] %}
-
-                  <div class="tablewrap">
-                    <table class="sortable">
-
-                      <thead>
-                        <tr>
-                          {% for col in data[key][0].keys()
-                             if col != 'sequence' %}
-                            <th data-col="{{ col }}">{{ col }}</th>
-                          {% endfor %}
-                        </tr>
-                      </thead>
-
-                      <tbody>
-                        {% for row in data[key] %}
-                          <tr>
-                            {% for col, val in row.items()
-                               if col != 'sequence' %}
-                              <td>{{ val }}</td>
-                            {% endfor %}
-                          </tr>
-                        {% endfor %}
-                      </tbody>
-
-                    </table>
-                  </div>
-
-                  <!-- EXPORT CSV -->
-                  <form method="post"
-                        action="/export/{{ key }}"
-                        class="export-form">
-
-                    <input type="hidden" name="sequence"
-                           value="{{ data.sequence }}">
-
-                    {% for name, value in params.items() %}
-                      <input type="hidden" name="{{ name }}"
-                             value="{{ value }}">
-                    {% endfor %}
-
-                    <button class="download">
-                      Télécharger CSV ↓
-                    </button>
-
-                  </form>
-
-                {% else %}
-
-                  <p class="empty">
-                    Aucun candidat détecté avec ces paramètres.
-                  </p>
-
-                {% endif %}
-
-              </details>
-
-            {% endfor %}
-
-            <!-- EXPORT FASTA -->
-            <form method="post"
-                  action="/export/fasta"
-                  class="export-form">
-
-              <input type="hidden" name="sequence"
-                     value="{{ data.sequence }}">
-
-              {% for name, value in params.items() %}
-                <input type="hidden" name="{{ name }}"
-                       value="{{ value }}">
-              {% endfor %}
-
-              <button class="download">
-                Séquence nettoyée FASTA ↓
-              </button>
-
-            </form>
-
-            <p class="fine">
-              Prédictions pédagogiques à confirmer biologiquement.
-            </p>
-
-          </section>
-
-        {% endif %}
-
-      {% else %}
-
-        <!-- ETAT INITIAL -->
-        <section class="card results empty-state">
-
-          <h2>Prêt pour l'analyse</h2>
-
-          <p class="muted">
-            Renseignez une séquence dans le panneau de gauche
-            puis lancez l'analyse pour visualiser la carte
-            génomique et les résultats détaillés.
-          </p>
-
-        </section>
-
-      {% endif %}
-
-    </div>
-
-  </div>
-
-</main>
-
-<footer>
-  BIAM · Application pédagogique d'analyse ADN
-</footer>
-
-<script>
-  window.BIAM_EXAMPLE = {{ example | tojson }};
-</script>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-
+    <button type="button" id="dropzone">Déposez ou choisissez un fichier FASTA / TXT</button>
+    <input type="file" id="fileInput" accept=".fasta,.fa,.fna,.txt" hidden>
+    <label for="sequence">Ou collez-la (A, T, C, G)</label>
+    <textarea id="sequence" name="sequence" rows="8" required>{{ request.form.get('sequence','') }}</textarea>
+    <small><span id="seqLength">0 nt</span> <span id="seqName"></span></small>
+    {% for name, label, val in [('min_aa','ORF minimum (aa)',30),('mismatch','Différences -35/-10',1),('spacing_min','Espace -35/-10 min (nt)',15),('spacing_max','Espace -35/-10 max (nt)',19),('sd_min','Espace SD-start min (nt)',4),('sd_max','Espace SD-start max (nt)',13)] %}
+    <label class="param">{{ label }}<input type="number" name="{{ name }}" value="{{ request.form.get(name, val) }}" min="0"></label>
+    {% endfor %}
+    <button class="primary" id="submitBtn">Analyser la séquence</button>
+  </form>
+
+  <main>
+  {% if data %}
+    <section class="stats">
+      {% for v, l in [(data.sequence|length,'nucléotides'),(data.gc ~ ' %','de GC'),(data.orfs|length,'ORF'),(data.promoters|length,'promoteurs'),(data.terminators|length,'terminateurs'),(data.sd|length,'sites SD')] %}
+      <div><strong>{{ v }}</strong>{{ l }}</div>
+      {% endfor %}
+    </section>
+    {% if data.invalid %}<p>{{ data.invalid }} caractères non A/T/C/G ignorés.</p>{% endif %}
+
+    {% if best %}
+    <section class="card">
+      <h2>ORF potentiellement codant</h2>
+      <p><strong>{{ best.start }}–{{ best.end }}</strong>, cadre {{ best.frame }}, {{ best.nt }} nt, {{ best.aa }} acides aminés, stop {{ best.stop }}. C’est le plus long ORF détecté.</p>
+      <ul>
+        <li>Promoteur en amont : {% if best.promoter %}−35 en {{ best.promoter.box35 }}, −10 en {{ best.promoter.box10 }} (espacement {{ best.promoter.spacing }}){% else %}non détecté{% endif %}</li>
+        <li>Shine-Dalgarno : {% if best.sd_site %}position {{ best.sd_site.position }} ({{ best.sd_site.distance }} nt entre le motif et l’ATG){% else %}non détecté{% endif %}</li>
+        <li>Terminateur en aval : {% if best.terminator %}{{ best.terminator.start }}–{{ best.terminator.end }} (tige {{ best.terminator.stem }}, boucle {{ best.terminator.loop }}){% else %}non détecté{% endif %}</li>
+      </ul>
+      <details><summary>Protéine traduite</summary><p style="word-break:break-all;font-family:'IBM Plex Mono',monospace">{{ best.protein }}</p></details>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <h2>Carte des six cadres de lecture</h2>
+      <p class="legend"><span class="c-orf">ORF direct</span><span class="c-rev">ORF inverse</span><span class="c-pro">● Promoteur</span><span class="c-ter">▲ Terminateur</span><span class="c-sd">■ Site SD</span></p>
+      <div id="genomeMap" data-sequence="{{ data.sequence }}" data-results='{{ {"orfs": data.orfs, "promoters": data.promoters, "terminators": data.terminators, "sd": data.sd} | tojson }}'></div>
+      <div id="seqViewer"></div>
+    </section>
+
+    <section class="card">
+      <h2>Résultats détaillés</h2>
+      {% set params %}
+        <input type="hidden" name="sequence" value="{{ data.sequence }}">
+        {% for k, d in [('min_aa',30),('mismatch',1),('spacing_min',15),('spacing_max',19),('sd_min',4),('sd_max',13)] %}<input type="hidden" name="{{ k }}" value="{{ request.form.get(k, d) }}">{% endfor %}
+      {% endset %}
+      {% for key, title in [('orfs','Cadres ouverts de lecture'),('promoters','Promoteurs bactériens'),('terminators','Terminateurs rho-indépendants'),('sd','Sites Shine-Dalgarno')] %}
+      <details {% if loop.first %}open{% endif %}>
+        <summary>{{ title }} ({{ data[key]|length }})</summary>
+        {% if data[key] %}
+        <div class="tablewrap"><table>
+          <thead><tr>{% for col in data[key][0] if col != 'sequence' %}<th>{{ col }}</th>{% endfor %}</tr></thead>
+          <tbody>{% for r in data[key] %}<tr>{% for col, val in r.items() if col != 'sequence' %}<td>{{ val }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+        </table></div>
+        <form method="post" action="/export/{{ key }}">{{ params }}<button>Télécharger CSV</button></form>
+        {% else %}<p>Aucun candidat avec ces paramètres.</p>{% endif %}
+      </details>
+      {% endfor %}
+      <form method="post" action="/export/fasta">{{ params }}<button>Séquence nettoyée FASTA</button></form>
+      <p><small>Prédictions pédagogiques à confirmer biologiquement.</small></p>
+    </section>
+  {% else %}
+    <section class="card"><h2>Prêt pour l’analyse</h2><p>Ajoutez une séquence dans le panneau, puis lancez l’analyse.</p></section>
+  {% endif %}
+  </main>
+</div>
+<script>window.BIAM_EXAMPLE = {{ example | tojson }};</script>
 <script src="{{ url_for('static', filename='app.js') }}"></script>
-
 </body>
 </html>
